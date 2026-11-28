@@ -1,0 +1,520 @@
+{
+  "name": "signal router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sent-signals",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -288,
+        16
+      ],
+      "id": "b4e42773-5b35-44fe-9539-36011c9fd25f",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "68cb5d7b-777c-4b06-af6b-31e57124ca1c",
+                    "leftValue": "={{ $json.body.payload.reason_code }}",
+                    "rightValue": "BUSINESS_020",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "26d47604-f79f-41b8-805d-668bd1677427",
+                    "leftValue": "={{ $json.body.payload.reason_code }}",
+                    "rightValue": "BUSINESS_003",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "baf5d7d1-5ae1-4e73-8b57-e0d7b4b65912",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "channel.changes_requested",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Onboarding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "56aeb3d0-2831-4537-9af5-26cae19aed85",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "contact.opt_out",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Do Not Contact"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c431de0c-f579-4e5b-8f54-c45f77a79d9c",
+                    "leftValue": "={{ $json.body.payload.category }}",
+                    "rightValue": "MARKETING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Marketing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        16
+      ],
+      "id": "a32b497d-fe2e-4ff8-83a1-3f18c0e3c323",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SALES_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=🚀 Expansion signal: account {{ $json.body.payload.account_id }} hit its onboarding send limit ({{ $json.body.payload.reason }}). Reach out about completing full setup.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        416,
+        -16
+      ],
+      "id": "49066db9-5d08-497e-a503-d774bb31f458",
+      "name": "Slack: Sales"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CS_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=⚠️ Churn risk: account {{ $json.body.payload.account_id }} ran out of balance, and messages are being blocked. Check in before they churn.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        192
+      ],
+      "id": "000d98cb-e347-426d-a017-88396ac64894",
+      "name": "Slack: CS"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_ONBOARDING_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=🧭 Stuck in setup: account {{ $json.body.payload.account_id }} needs changes on their {{ $json.body.payload.country }} registration ({{ $json.body.payload.reason }}). Help them get live.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        384
+      ],
+      "id": "184a90c8-c73b-4b74-8a8c-d6c64a203005",
+      "name": "Slack: Onboarding"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event Time": "={{ $('Webhook').item.json.body.timestamp || $now.toUTC().toISO() }}",
+            "Event": "={{ $('Webhook').item.json.body.event }}",
+            "Reason Code": "={{ $('Webhook').item.json.body.payload.reason_code || 'n/a' }}",
+            "Account ID": "={{ $('Webhook').item.json.body.payload.account_id }}",
+            "Routed To": "={{ $prevNode.name.replace('Slack: ', '') }}",
+            "Logged At": "={{ $now.toUTC().toISO() }}",
+            "Webhook ID": "={{ $('Webhook').item.json.headers['webhook-id'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Event Time",
+              "displayName": "Event Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Event",
+              "displayName": "Event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reason Code",
+              "displayName": "Reason Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Account ID",
+              "displayName": "Account ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Routed To",
+              "displayName": "Routed To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Logged At",
+              "displayName": "Logged At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Webhook ID",
+              "displayName": "Webhook ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        160
+      ],
+      "id": "2205b302-dc98-4224-8c67-173aa1cec5ba",
+      "name": "Sent Signal Log"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.headers['webhook-id'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "8f2db75a-1002-4bf5-a937-422d53707ae5",
+      "name": "Dedupe"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_MARKETING_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=📣 Campaign signal: account {{ $json.body.payload.account_id }} just got a marketing template approved ({{ $json.body.payload.template_name }} on {{ $json.body.payload.channel }}). Good moment to share campaign best practices.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        624
+      ],
+      "id": "793c67db-a428-49c9-aaa7-1965f9bfb54b",
+      "name": "Slack: Marketing"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_DO_NOT_CONTACT_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=🛑 Opt-out: contact {{ $json.body.payload.from }} on account {{ $json.body.payload.account_id }} texted STOP. Do not include in any outreach.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        832
+      ],
+      "id": "76c0fc89-f274-4a39-ad93-e1a64980a34a",
+      "name": "Do Not Contact"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Slack: Sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: CS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: Onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Do Not Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: Marketing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Sales": {
+      "main": [
+        [
+          {
+            "node": "Sent Signal Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: CS": {
+      "main": [
+        [
+          {
+            "node": "Sent Signal Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Onboarding": {
+      "main": [
+        [
+          {
+            "node": "Sent Signal Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Marketing": {
+      "main": [
+        [
+          {
+            "node": "Sent Signal Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Do Not Contact": {
+      "main": [
+        [
+          {
+            "node": "Sent Signal Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
