@@ -14,7 +14,8 @@
         16
       ],
       "id": "b4e42773-5b35-44fe-9539-36011c9fd25f",
-      "name": "Webhook"
+      "name": "Webhook",
+      "webhookId": "e28535f7-0ddf-422f-94b7-44c85c85d677"
     },
     {
       "parameters": {
@@ -143,7 +144,10 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unrouted"
+        }
       },
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
@@ -159,10 +163,10 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_SALES_CHANNEL_ID",
+          "value": "C0CEF61G0SH",
           "mode": "id"
         },
-        "text": "=🚀 Expansion signal: account {{ $json.body.payload.account_id }} hit its onboarding send limit ({{ $json.body.payload.reason }}). Reach out about completing full setup.",
+        "text": "=   🚀 Expansion signal: account {{ $json.body.payload.account_id }} hit its onboarding send limit ({{ $json.body.payload.reason }}). Reach out about completing full setup.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -174,17 +178,26 @@
         -16
       ],
       "id": "49066db9-5d08-497e-a503-d774bb31f458",
-      "name": "Slack: Sales"
+      "name": "Slack: Sales",
+      "webhookId": "7dc08b14-0ef3-4d1b-9a7c-1066a0b7f524",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_CS_CHANNEL_ID",
+          "value": "C0CEQ6M1VQU",
           "mode": "id"
         },
-        "text": "=⚠️ Churn risk: account {{ $json.body.payload.account_id }} ran out of balance, and messages are being blocked. Check in before they churn.",
+        "text": "=   ⚠️ Churn risk: account {{ $json.body.payload.account_id }} ran out of balance, and messages are being blocked. Check in before they churn.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -196,14 +209,23 @@
         192
       ],
       "id": "000d98cb-e347-426d-a017-88396ac64894",
-      "name": "Slack: CS"
+      "name": "Slack: CS",
+      "webhookId": "7dc08b14-0ef3-4d1b-9a7c-1066a0b7f524",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_ONBOARDING_CHANNEL_ID",
+          "value": "C0CEQ61QD2Q",
           "mode": "id"
         },
         "text": "=🧭 Stuck in setup: account {{ $json.body.payload.account_id }} needs changes on their {{ $json.body.payload.country }} registration ({{ $json.body.payload.reason }}). Help them get live.",
@@ -218,21 +240,33 @@
         384
       ],
       "id": "184a90c8-c73b-4b74-8a8c-d6c64a203005",
-      "name": "Slack: Onboarding"
+      "name": "Slack: Onboarding",
+      "webhookId": "7dc08b14-0ef3-4d1b-9a7c-1066a0b7f524",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
+          "value": "1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8",
+          "mode": "list",
+          "cachedResultName": "Sent Signal Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Sheet1"
+          "cachedResultName": "signal log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit#gid=0"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -241,7 +275,7 @@
             "Event": "={{ $('Webhook').item.json.body.event }}",
             "Reason Code": "={{ $('Webhook').item.json.body.payload.reason_code || 'n/a' }}",
             "Account ID": "={{ $('Webhook').item.json.body.payload.account_id }}",
-            "Routed To": "={{ $prevNode.name.replace('Slack: ', '') }}",
+            "Routed To": "={{ $prevNode.name === 'Switch' ? 'Unrouted' : $prevNode.name.replace('Slack: ', '') }}",
             "Logged At": "={{ $now.toUTC().toISO() }}",
             "Webhook ID": "={{ $('Webhook').item.json.headers['webhook-id'] }}"
           },
@@ -330,7 +364,15 @@
         160
       ],
       "id": "2205b302-dc98-4224-8c67-173aa1cec5ba",
-      "name": "Sent Signal Log"
+      "name": "Sent Signal Log",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MCaQ19dMeSipdZF9",
+          "name": "Google Sheets account 2"
+        }
+      }
     },
     {
       "parameters": {
@@ -352,10 +394,10 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_MARKETING_CHANNEL_ID",
+          "value": "C0CEE7HMB1D",
           "mode": "id"
         },
-        "text": "=📣 Campaign signal: account {{ $json.body.payload.account_id }} just got a marketing template approved ({{ $json.body.payload.template_name }} on {{ $json.body.payload.channel }}). Good moment to share campaign best practices.",
+        "text": "=   📣 Campaign signal: account {{ $json.body.payload.account_id }} just got a marketing template approved ({{ $json.body.payload.template_name }} on {{ $json.body.payload.channel }}). Good moment to share campaign best practices.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -367,14 +409,23 @@
         624
       ],
       "id": "793c67db-a428-49c9-aaa7-1965f9bfb54b",
-      "name": "Slack: Marketing"
+      "name": "Slack: Marketing",
+      "webhookId": "7dc08b14-0ef3-4d1b-9a7c-1066a0b7f524",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_DO_NOT_CONTACT_CHANNEL_ID",
+          "value": "C0CEJGVRDCN",
           "mode": "id"
         },
         "text": "=🛑 Opt-out: contact {{ $json.body.payload.from }} on account {{ $json.body.payload.account_id }} texted STOP. Do not include in any outreach.",
@@ -389,9 +440,19 @@
         832
       ],
       "id": "76c0fc89-f274-4a39-ad93-e1a64980a34a",
-      "name": "Do Not Contact"
+      "name": "Do Not Contact",
+      "webhookId": "7dc08b14-0ef3-4d1b-9a7c-1066a0b7f524",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Webhook": {
       "main": [
@@ -437,6 +498,13 @@
         [
           {
             "node": "Slack: Marketing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sent Signal Log",
             "type": "main",
             "index": 0
           }
@@ -510,11 +578,21 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Nzr4aHdVqRLQJlQS",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "29e01d58-ac0e-413e-adde-fb818bf1ae70",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7406fc866c1de60c43f3a561b3fe285bffd28582dbf55ec3022bdafcd8c1030b"
   },
   "nodeGroups": [],
+  "id": "fVZeqbSseaHAHbVH",
   "tags": []
 }

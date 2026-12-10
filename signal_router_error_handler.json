@@ -1,0 +1,571 @@
+{
+  "name": "Signal router - error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8f3307e3-bdb9-4cd5-baeb-b892814cc1a9",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/api/v1/executions/{{ $json.execution.id }}?includeData=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a759a612-98ba-490b-8614-bc7d849fac25",
+      "name": "Get failed run",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zjBTP3DONehxDnT5",
+          "name": "n8n API - Error Handler"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $('Error Trigger').first().json;\nconst run = $input.first().json;\n\nlet event = {};\nlet headers = {};\ntry {\n  const hook = run.data.resultData.runData['Webhook'][0].data.main[0][0].json;\n  event = hook.body || {};\n  headers = hook.headers || {};\n} catch (e) {\n  // lookup failed, still log what we know\n}\n\nreturn [{\n  json: {\n    failedAt: new Date().toISOString(),\n    runId: err.execution?.id ?? 'unknown',\n    failedStep: err.execution?.lastNodeExecuted ?? 'unknown',\n    errorMessage: err.execution?.error?.message ?? 'unknown',\n    event: event.event ?? 'unknown',\n    accountId: event.payload?.account_id ?? 'unknown',\n    webhookId: headers['webhook-id'] ?? 'unknown',\n    originalEventData: JSON.stringify(event),\n    status: 'Needs resend',\n    runLink: err.execution?.url ?? ''\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "dd258611-2a05-476e-b09c-6038124f62f4",
+      "name": "Format failed event"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8",
+          "mode": "list",
+          "cachedResultName": "Sent Signal Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 420395710,
+          "mode": "list",
+          "cachedResultName": "failed events",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit#gid=420395710"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Failed at": "={{ $json.failedAt }}",
+            "Run ID": "={{ $json.runId }}",
+            "Failed step": "={{ $json.failedStep }}",
+            "Error message": "={{ $json.errorMessage }}",
+            "Event": "={{ $json.event }}",
+            "Account ID": "={{ $json.accountId }}",
+            "Webhook ID": "={{ $json.webhookId }}",
+            "Original event data": "={{ $json.originalEventData }}",
+            "Status": "={{ $json.status }}",
+            "Run link": "={{ $json.runLink }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Failed at",
+              "displayName": "Failed at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Run ID",
+              "displayName": "Run ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Failed step",
+              "displayName": "Failed step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Error message",
+              "displayName": "Error message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Event",
+              "displayName": "Event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Account ID",
+              "displayName": "Account ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Webhook ID",
+              "displayName": "Webhook ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Original event data",
+              "displayName": "Original event data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Run link",
+              "displayName": "Run link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f972543d-9269-4b71-ab23-08d025ce62e7",
+      "name": "Log failed event",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MCaQ19dMeSipdZF9",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U0CE50DEW6T",
+          "mode": "id"
+        },
+        "text": "=🚨 Signal Router failed at *{{ $('Format failed event').item.json.failedStep }}*\nError: {{ $('Format failed event').item.json.errorMessage }}\nEvent: {{ $('Format failed event').item.json.event }} | Account: {{ $('Format failed event').item.json.accountId }}\nLogged to Failed Events for resend.\n<{{ $('Format failed event').item.json.runLink }}|Open the failed run>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "500dd694-340a-4712-8aab-9ba76f997d88",
+      "name": "Alert me",
+      "webhookId": "21378e69-b9dc-417d-8285-20032de767ec",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "slackApi": {
+          "id": "DtTgKpRJVK4pgdeX",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        288,
+        256
+      ],
+      "id": "12276152-a8ca-4a29-b624-9d06e661d83d",
+      "name": "Resend failed events"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8",
+          "mode": "list",
+          "cachedResultName": "Sent Signal Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 420395710,
+          "mode": "list",
+          "cachedResultName": "failed events",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit#gid=420395710"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Needs resend"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        256
+      ],
+      "id": "734dfffb-2c17-47a7-a3ef-39e61804325a",
+      "name": "Get rows to resend",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MCaQ19dMeSipdZF9",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/sent-signals",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "webhook-id",
+              "value": "=replay-{{ $json['Webhook ID'] }}-{{ $now.toMillis() }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json['Original event data'] }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        256
+      ],
+      "id": "47bfa8de-166d-45d8-9a82-eb7f5f48bc0a",
+      "name": "Resend to router",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8",
+          "mode": "list",
+          "cachedResultName": "Sent Signal Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 420395710,
+          "mode": "list",
+          "cachedResultName": "failed events",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xfUO5e55QhjszmmlOr7QWENekUrD7aMKTFghybL09t8/edit#gid=420395710"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Run ID": "={{ $('Get rows to resend').item.json['Run ID'] }}",
+            "Status": "Resent"
+          },
+          "matchingColumns": [
+            "Run ID"
+          ],
+          "schema": [
+            {
+              "id": "Failed at",
+              "displayName": "Failed at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Run ID",
+              "displayName": "Run ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Failed step",
+              "displayName": "Failed step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Error message",
+              "displayName": "Error message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Event",
+              "displayName": "Event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Account ID",
+              "displayName": "Account ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Webhook ID",
+              "displayName": "Webhook ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Original event data",
+              "displayName": "Original event data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Run link",
+              "displayName": "Run link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        256
+      ],
+      "id": "83185cd2-a4ef-4298-8b5c-e6920a8ed15e",
+      "name": "Mark resent",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MCaQ19dMeSipdZF9",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get failed run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get failed run": {
+      "main": [
+        [
+          {
+            "node": "Format failed event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format failed event": {
+      "main": [
+        [
+          {
+            "node": "Log failed event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log failed event": {
+      "main": [
+        [
+          {
+            "node": "Alert me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resend failed events": {
+      "main": [
+        [
+          {
+            "node": "Get rows to resend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get rows to resend": {
+      "main": [
+        [
+          {
+            "node": "Resend to router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resend to router": {
+      "main": [
+        [
+          {
+            "node": "Mark resent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4bfb86ff-a535-4bfd-9f67-92ad46b17983",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7406fc866c1de60c43f3a561b3fe285bffd28582dbf55ec3022bdafcd8c1030b"
+  },
+  "nodeGroups": [],
+  "id": "Nzr4aHdVqRLQJlQS",
+  "tags": []
+}
