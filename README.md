@@ -2,6 +2,7 @@
 
 Routes product events to the team that can act on them in Slack, logs every signal, and catches, alerts on, and resends anything that fails.
 
+![Signal router canvas](screenshots/signal-router.png)
 
 ## What changed in this update and why
 
@@ -46,6 +47,7 @@ flowchart LR
 
 ## Reliability layer
 
+![Error handler canvas](screenshots/error-handler.png)
 
 - **Dedupe:** drops repeat deliveries of the same `webhook-id`.
 - **Retries:** every Slack and Sheets step retries 3 times, 2 seconds apart, so a brief outage doesn't drop a signal.
