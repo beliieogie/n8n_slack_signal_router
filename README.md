@@ -1,89 +1,86 @@
 # n8n Slack Signal Router
 
-Routes product events to the team that can act on them in Slack, logs every signal, and catches, alerts on, and resends anything that fails.
+**The problem:** some product events are revenue moments (an account hits its send limit, runs out of balance, gets stuck in setup, or opts out), but they usually sit in a log where reps never see them.
 
-![Signal router canvas](screenshots/signal-router.png)
+**What this does:** it sends each of those events to the team that can act on it, right in Slack, and logs every signal it sends. If something breaks along the way, it tries again, alerts me, and saves the event so I can resend it.
 
-## What changed in this update and why
+![Signal router workflow](screenshots/signal-router.png)
 
-The first version routed signals correctly, but if Slack or Google Sheets hiccuped, a signal could be lost without anyone knowing. This update makes the router something a team can rely on and someone else can maintain.
+## What's new in this version
 
-| Change | Why |
-|---|---|
-| Retry On Fail (3 tries, 2s apart) on every Slack and Sheets step | Rate limits and timeouts are usually brief. Retrying keeps a short blip from dropping a signal. |
-| Separate error workflow with a Slack DM alert | Failures surface right away with the failed step, error, account, and a link to the run, instead of being found days later. |
-| Failed Events log with the original event data | Every failed event is saved in full, so nothing is lost and it can be resent. |
-| One-click resend lane with Status tracking | Failed events can be resent without touching code. Status (Needs resend, Resent, Won't resend) shows what's handled. |
-| Switch fallback to "Unrouted" | Events with no data or an unknown type used to disappear. Now they're logged. |
-| Least-privilege API key (`execution:read` only) | The error workflow can read failed runs and nothing else. |
+The first version routed signals well, but it had a blind spot. If Slack or Google Sheets had a hiccup, a signal could get lost and nobody would know. This update fixes that, so a team can count on it and someone other than me can keep it running.
 
-## The problem
+Here's what I added:
 
-Some product events are revenue moments: an account hits its send limit, runs out of balance, gets stuck in registration, or opts out. Those events usually sit in a log where reps never see them. This router pushes each one to the right Slack channel with the context needed to act, and keeps a record of every signal sent.
+- **Retries.** Every Slack and Sheets step now tries up to 3 times, 2 seconds apart. Most outages are brief, so a quick blip doesn't cost us a signal.
+- **Error alerts.** If a step still fails, a separate workflow sends me a Slack DM with what broke, the account it affected, and a link to the failed run.
+- **A failed events log.** Every failed event gets saved with its original data, so nothing disappears.
+- **One-click resend.** I can send failed events back through the router without touching any code. A status column tracks what's been handled: Needs resend, Resent, or Won't resend.
+- **A catch-all for unknown events.** Events with no data or an unfamiliar type used to vanish. Now they're logged as "Unrouted."
+- **A locked-down API key.** The error workflow's n8n key can only read past runs. It can't change anything.
+
+The original version is saved in [archive/v1](archive/v1/) and under the [v1 tag](../../tree/v1) if you want to compare.
 
 ## How it works
 
+An event comes in through a webhook. The router drops any duplicates, checks what kind of signal it is, posts it to the right Slack channel, and logs it.
+
 ```mermaid
 flowchart LR
-  A[Webhook] --> B[Dedupe on webhook-id]
-  B --> C{Switch}
+  A[Webhook] --> B[Drop duplicates]
+  B --> C{What kind of signal?}
   C -->|BUSINESS_020| S[Slack: Sales]
   C -->|BUSINESS_003| CS[Slack: CS]
   C -->|changes_requested| O[Slack: Onboarding]
   C -->|contact.opt_out| D[Slack: Do Not Contact]
   C -->|MARKETING| M[Slack: Marketing]
   C -->|no match| U[Unrouted]
-  S & CS & O & D & M & U --> L[(Sent Signal Log)]
+  S & CS & O & D & M & U --> L[(Signal log)]
 ```
 
-| Signal | Trigger | Routed to |
+| Signal | What triggers it | Who hears about it |
 |---|---|---|
-| Expansion | `reason_code = BUSINESS_020` (hit onboarding send limit) | Sales |
-| Churn risk | `reason_code = BUSINESS_003` (out of balance, messages blocked) | CS |
-| Stuck in setup | `event = channel.changes_requested` | Onboarding |
-| Opt-out | `event = contact.opt_out` | Do Not Contact |
-| Campaign moment | `category = MARKETING` (template approved) | Marketing |
-| Anything else | no rule matched | Logged as Unrouted |
+| Expansion | An account hit its onboarding send limit (`BUSINESS_020`) | Sales |
+| Churn risk | An account ran out of balance and messages are blocked (`BUSINESS_003`) | CS |
+| Stuck in setup | A registration needs changes (`channel.changes_requested`) | Onboarding |
+| Opt-out | A contact texted STOP (`contact.opt_out`) | Do Not Contact |
+| Campaign moment | A marketing template got approved (`category = MARKETING`) | Marketing |
+| Anything else | Nothing matched | Logged as Unrouted |
 
-## Reliability layer
+## When something goes wrong
 
-![Error handler canvas](screenshots/error-handler.png)
+![Error handler workflow](screenshots/error-handler.png)
 
-- **Dedupe:** drops repeat deliveries of the same `webhook-id`.
-- **Retries:** every Slack and Sheets step retries 3 times, 2 seconds apart, so a brief outage doesn't drop a signal.
-- **Error workflow:** if a run still fails, a separate workflow pulls the original event from the n8n API, logs it to a Failed Events tab, and DMs the owner with the failed step, error, account, and a link to the run.
-- **One-click resend:** reads rows marked `Needs resend`, sends each back through the router, and marks it `Resent`. Rows can also be set to `Won't resend`.
-- **Fallback:** events that match no rule are logged as `Unrouted` instead of disappearing.
+The error handler has two parts. The first runs on its own whenever the router fails: it pulls the original event from n8n, saves it to the failed events tab, and DMs me. The second is a resend button. It picks up everything marked "Needs resend," sends each event back through the router one at a time, and marks it "Resent."
 
-## Edge cases found in testing
+## What testing caught
 
-| What broke | Fix |
-|---|---|
-| The same webhook delivered twice | Dedupe drops it (tested by resending the same id) |
-| Resent events blocked by Dedupe | Resends get a new id: `replay-<original id>-<timestamp>` |
-| Two resends at once overwrote each other's row in Sheets | Resends go out one at a time, 2 seconds apart |
-| Marking a row resent blanked its other columns | Update step only writes Run ID (match key) and Status |
-| Events with no data or an unknown type were silently dropped | Switch fallback logs them as Unrouted |
-| Google login expired after 7 days (OAuth app in testing mode) | App published; the error workflow now surfaces auth failures right away |
+I tested this end to end by breaking things on purpose, and found a few problems worth fixing:
 
-## Design choices
+- **The same event arriving twice.** The duplicate check drops it. I confirmed this by sending the same event again.
+- **Resent events getting blocked as duplicates.** Resends now get a fresh ID that still points back to the original.
+- **Two resends overwriting each other in Sheets.** When two writes landed at the same moment, one replaced the other. Resends now go out one at a time, 2 seconds apart.
+- **Marking a row "Resent" wiped its other columns.** The update step now only touches the Status column.
+- **Unknown events disappearing.** They're now logged as Unrouted.
+- **Google logging me out every 7 days.** That came from how the Google app was set up. I fixed the setup, and the error alerts now flag login problems right away.
 
-- **Deterministic logic, no LLM.** Routing on known codes needs to be exact and auditable, so it uses a Switch and a small Code step. An LLM would fit next for summarizing account context inside the alert.
-- **Least-privilege API key.** The error workflow's n8n key can only read executions.
-- **Google Sheets as the log** so non-technical teammates can see and act on it. At higher volume, this should move to a database or warehouse.
+## A few choices I made
 
-## Setup
+- **No AI in the routing.** Sorting events by known codes needs to be exact and easy to check, so it uses a Switch node and a little code. Where AI would actually help is next: summarizing account context inside each alert.
+- **Google Sheets for the log.** It's easy for anyone on the team to read and act on. If volume grew, I'd move it to a database.
 
-1. Import `signal_router.json` and `signal_router_error_handler.json`.
-2. Connect Slack and Google Sheets credentials, and update the channel IDs.
-3. Create an n8n API key with only the `execution:read` scope. Add it as a Header Auth credential named `X-N8N-API-KEY`.
-4. Create a Sheet with two tabs:
+## Setting it up
+
+1. Import `signal_router.json` and `signal_router_error_handler.json` into n8n.
+2. Connect your Slack and Google Sheets accounts, then swap in your own channel IDs and Sheet.
+3. Create an n8n API key with only the `execution:read` permission. Save it as a Header Auth credential named `X-N8N-API-KEY`.
+4. Make a Google Sheet with two tabs:
    - **signal log:** Event Time, Event, Reason Code, Account ID, Routed To, Logged At, Webhook ID
    - **failed events:** Failed at, Run ID, Failed step, Error message, Event, Account ID, Webhook ID, Original event data, Status, Run link
 5. Publish the error handler, set it as the router's Error Workflow, then publish the router.
 
-## What's next
+## What I'd add next
 
-- Pull account owner and ARR from Salesforce into each alert
-- Run resends on a schedule instead of manually
-- Track time from signal to rep action, per signal type
+- Pull the account owner and ARR from Salesforce into each alert
+- Run resends on a schedule instead of by hand
+- Track how long it takes a rep to act on each kind of signal
